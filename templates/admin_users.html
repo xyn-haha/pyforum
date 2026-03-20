@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}用户管理{% endblock %}
+{% block content %}
+<div class="container">
+  <div style="display:grid;grid-template-columns:220px 1fr;gap:1.5rem;">
+    <div>
+      <div class="admin-nav">
+        <div class="admin-header">
+          <h3>🛡 管理后台</h3>
+          <p>{{ cur_user.username }}</p>
+        </div>
+        <a href="{{ url_for('admin_dashboard') }}">📊 仪表盘</a>
+        <a href="{{ url_for('admin_posts') }}">📋 帖子管理</a>
+        <a href="{{ url_for('admin_users') }}" class="active">👥 用户管理</a>
+        <a href="{{ url_for('index') }}">🏠 返回主站</a>
+      </div>
+    </div>
+
+    <div>
+      <h2 style="margin-bottom:1rem;font-size:1.3rem;">👥 普通用户管理</h2>
+      <div class="card" style="padding:0;overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>用户名</th>
+              <th>状态</th>
+              <th>注册时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for user in users %}
+            <tr>
+              <td style="color:var(--text-muted);font-size:.83rem;">{{ user.id }}</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:.5rem;">
+                  <div class="post-avatar" style="width:30px;height:30px;font-size:.8rem;">{{ user.username[0].upper() }}</div>
+                  {{ user.username }}
+                </div>
+              </td>
+              <td>
+                {% if user.is_banned %}
+                  <span class="tag tag-banned">🚫 已封禁</span>
+                {% else %}
+                  <span class="tag tag-cat">✅ 正常</span>
+                {% endif %}
+              </td>
+              <td style="font-size:.83rem;color:var(--text-muted);">{{ user.created_at[:16] }}</td>
+              <td>
+                <form method="post" action="{{ url_for('admin_user_action') }}">
+                  <input type="hidden" name="user_id" value="{{ user.id }}">
+                  <input type="hidden" name="action" value="{{ 'unban' if user.is_banned else 'ban' }}">
+                  <button class="btn btn-sm {% if user.is_banned %}btn-success{% else %}btn-danger{% endif %}">
+                    {{ '解封' if user.is_banned else '封禁' }}
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if total_pages > 1 %}
+      <div class="pagination">
+        <a href="{{ url_for('admin_users', page=page-1) }}" class="page-btn {% if page<=1 %}disabled{% endif %}">«</a>
+        {% for p in range(1, total_pages+1) %}
+          {% if p == page %}<span class="page-btn active">{{ p }}</span>
+          {% else %}<a href="{{ url_for('admin_users', page=p) }}" class="page-btn">{{ p }}</a>{% endif %}
+        {% endfor %}
+        <a href="{{ url_for('admin_users', page=page+1) }}" class="page-btn {% if page>=total_pages %}disabled{% endif %}">»</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

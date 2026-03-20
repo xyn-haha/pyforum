@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}论坛主页{% endblock %}
+{% block content %}
+<div class="container">
+  <!-- 公告栏 -->
+  {% if announcements %}
+  <div class="card" style="margin-bottom:1rem;">
+    <div class="card-header">📢 公告</div>
+    {% for ann in announcements %}
+    <div class="announcement">
+      <strong>{{ ann.title }}</strong>
+      <p>{{ ann.content }}</p>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="layout">
+    <!-- 主内容 -->
+    <div>
+      <!-- 分类过滤 + 标题 -->
+      <div class="card" style="padding:1rem;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;">
+          <h2 style="font-size:1.15rem;">📋 帖子列表</h2>
+          <div style="display:flex;gap:.4rem;flex-wrap:wrap;">
+            <a href="{{ url_for('index') }}"
+               class="tag tag-cat {% if not cat_id %}active{% endif %}"
+               style="padding:.3rem .8rem;text-decoration:none;border-radius:6px;{% if not cat_id %}background:var(--primary);color:#fff;{% endif %}">
+               全部
+            </a>
+            {% for cat in categories %}
+            <a href="{{ url_for('index', cat=cat.id) }}"
+               class="tag tag-cat"
+               style="padding:.3rem .8rem;text-decoration:none;border-radius:6px;{% if cat_id == cat.id %}background:var(--primary);color:#fff;{% endif %}">
+               {{ cat.name }}
+            </a>
+            {% endfor %}
+          </div>
+          {% if cur_user %}
+          <a href="{{ url_for('new_post') }}" class="btn btn-primary btn-sm">✏️ 发帖</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- 帖子列表 -->
+      <div class="card" style="padding:0;">
+        {% if posts %}
+          {% for post in posts %}
+          <div class="post-item">
+            <div class="post-avatar">{{ post.username[0].upper() }}</div>
+            <div class="post-body">
+              <div style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;">
+                {% if post.is_pinned %}
+                  <span class="tag tag-pinned">📌 置顶</span>
+                {% endif %}
+                {% if post.is_locked %}
+                  <span class="tag tag-locked">🔒 锁定</span>
+                {% endif %}
+                {% if post.is_deleted %}
+                  <span class="tag tag-deleted">🗑 已删除</span>
+                {% endif %}
+                <a href="{{ url_for('post_detail', pid=post.id) }}" class="post-title">{{ post.title }}</a>
+              </div>
+              <div class="post-meta">
+                <span class="tag tag-cat">{{ post.cat_name }}</span>
+                <span>👤 {{ post.username }}</span>
+                <span>🕒 {{ post.created_at }}</span>
+                <span>💬 {{ post.reply_count }} 回复</span>
+                <span>👁 {{ post.views }} 浏览</span>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="text-align:center;padding:3rem;color:var(--text-muted);">
+            <div style="font-size:3rem;margin-bottom:1rem;">📭</div>
+            <p>暂无帖子，快来发第一帖吧！</p>
+            {% if cur_user %}
+            <a href="{{ url_for('new_post') }}" class="btn btn-primary" style="margin-top:1rem;">✏️ 立即发帖</a>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- 分页 -->
+      {% if total_pages > 1 %}
+      <div class="pagination">
+        <a href="{{ url_for('index', page=page-1, cat=cat_id) }}"
+           class="page-btn {% if page<=1 %}disabled{% endif %}">«</a>
+        {% for p in range(1, total_pages+1) %}
+          {% if p == page %}
+            <span class="page-btn active">{{ p }}</span>
+          {% elif p <= 3 or p >= total_pages-2 or (p >= page-1 and p <= page+1) %}
+            <a href="{{ url_for('index', page=p, cat=cat_id) }}" class="page-btn">{{ p }}</a>
+          {% elif p == 4 or p == total_pages-3 %}
+            <span class="page-btn disabled">…</span>
+          {% endif %}
+        {% endfor %}
+        <a href="{{ url_for('index', page=page+1, cat=cat_id) }}"
+           class="page-btn {% if page>=total_pages %}disabled{% endif %}">»</a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- 侧边栏 -->
+    <div class="sidebar">
+      {% if not cur_user %}
+      <div class="card">
+        <div class="card-header">👋 欢迎</div>
+        <p style="font-size:.9rem;color:var(--text-muted);margin-bottom:1rem;">登录后可以发帖和回复</p>
+        <a href="{{ url_for('login') }}" class="btn btn-primary" style="width:100%;text-align:center;margin-bottom:.5rem;">登录</a>
+        <a href="{{ url_for('register') }}" class="btn btn-outline" style="width:100%;text-align:center;">注册</a>
+      </div>
+      {% else %}
+      <div class="card">
+        <div class="card-header">👤 我的信息</div>
+        <p style="font-size:.9rem;">用户名：<strong>{{ cur_user.username }}</strong></p>
+        <p style="font-size:.9rem;margin-top:.4rem;">角色：
+          {% if cur_user.role=='superadmin' %}<span class="tag tag-super">超级管理员</span>
+          {% elif cur_user.role=='admin' %}<span class="tag tag-admin">管理员</span>
+          {% else %}<span class="tag tag-cat">普通用户</span>{% endif %}
+        </p>
+        <a href="{{ url_for('new_post') }}" class="btn btn-primary" style="width:100%;text-align:center;margin-top:1rem;">✏️ 发新帖</a>
+      </div>
+      {% endif %}
+
+      <div class="card">
+        <div class="card-header">🗂 版块</div>
+        <div class="sidebar-section">
+          <a href="{{ url_for('index') }}" class="sidebar-link {% if not cat_id %}active{% endif %}">📋 全部帖子</a>
+          {% for cat in categories %}
+          <a href="{{ url_for('index', cat=cat.id) }}"
+             class="sidebar-link {% if cat_id==cat.id %}active{% endif %}">
+            · {{ cat.name }}
+          </a>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block title %}超级管理员{% endblock %}
+{% block content %}
+<div class="container">
+  <div style="display:grid;grid-template-columns:220px 1fr;gap:1.5rem;">
+    <!-- 侧边栏 -->
+    <div>
+      <div class="admin-nav">
+        <div class="admin-header super-header">
+          <h3>⚡ 超管后台</h3>
+          <p>{{ cur_user.username }}</p>
+        </div>
+        <a href="{{ url_for('super_dashboard') }}" class="active">📊 概览</a>
+        <a href="{{ url_for('super_all_users') }}">👥 全部用户</a>
+        <a href="{{ url_for('admin_dashboard') }}">🛡 管理后台</a>
+        <a href="{{ url_for('index') }}">🏠 返回主站</a>
+      </div>
+    </div>
+
+    <!-- 主内容 -->
+    <div>
+      <h2 style="margin-bottom:1.5rem;font-size:1.3rem;">⚡ 超级管理员控制台</h2>
+
+      <!-- 统计 -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-num">{{ stats.total_users }}</div>
+          <div class="stat-label">👤 总用户数</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" style="color:#7c3aed;">{{ stats.admins }}</div>
+          <div class="stat-label">🛡 管理员数</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">{{ stats.total_posts }}</div>
+          <div class="stat-label">📋 总帖子数</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">{{ stats.total_comments }}</div>
+          <div class="stat-label">💬 总回复数</div>
+        </div>
+      </div>
+
+      <!-- 管理员账号管理 -->
+      <div class="card">
+        <div class="card-header">🛡 管理员账号管理</div>
+        <table style="margin-bottom:1rem;">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>用户名</th>
+              <th>角色</th>
+              <th>状态</th>
+              <th>注册时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for admin in admins %}
+            <tr>
+              <td style="color:var(--text-muted);font-size:.83rem;">{{ admin.id }}</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:.5rem;">
+                  <div class="post-avatar" style="width:30px;height:30px;font-size:.8rem;{% if admin.role=='superadmin' %}background:linear-gradient(135deg,#7c3aed,#4f46e5);{% endif %}">
+                    {{ admin.username[0].upper() }}
+                  </div>
+                  <strong>{{ admin.username }}</strong>
+                </div>
+              </td>
+              <td>
+                {% if admin.role=='superadmin' %}
+                  <span class="tag tag-super">⚡ 超级管理员</span>
+                {% else %}
+                  <span class="tag tag-admin">🛡 管理员</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if admin.is_banned %}<span class="tag tag-banned">已封禁</span>
+                {% else %}<span class="tag tag-cat">正常</span>{% endif %}
+              </td>
+              <td style="font-size:.83rem;color:var(--text-muted);">{{ admin.created_at[:16] }}</td>
+              <td>
+                {% if admin.role != 'superadmin' %}
+                <div style="display:flex;gap:.3rem;flex-wrap:wrap;">
+                  <!-- 移除管理员权限 -->
+                  <form method="post" action="{{ url_for('super_remove_admin') }}">
+                    <input type="hidden" name="user_id" value="{{ admin.id }}">
+                    <button class="btn btn-sm btn-danger" onclick="return confirm('确定移除该管理员权限？')">降权</button>
+                  </form>
+                  <!-- 重置密码 -->
+                  <button class="btn btn-sm btn-warning"
+                          onclick="document.getElementById('pwd-form-{{ admin.id }}').style.display='block';this.style.display='none'">
+                    重置密码
+                  </button>
+                </div>
+                <form id="pwd-form-{{ admin.id }}" method="post" action="{{ url_for('super_reset_password') }}"
+                      style="display:none;margin-top:.5rem;display:none;">
+                  <input type="hidden" name="user_id" value="{{ admin.id }}">
+                  <div style="display:flex;gap:.3rem;">
+                    <input type="password" name="new_password" class="form-control" placeholder="新密码(6位+)" style="width:140px;padding:.3rem .6rem;" required minlength="6">
+                    <button class="btn btn-sm btn-success">确认</button>
+                  </div>
+                </form>
+                {% else %}
+                <span style="color:var(--text-muted);font-size:.83rem;">当前账号</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        <!-- 添加管理员 -->
+        <div style="background:#f8fafc;border-radius:8px;padding:1rem;border:1px solid var(--border);">
+          <strong style="display:block;margin-bottom:.75rem;font-size:.9rem;">➕ 创建/提升管理员</strong>
+          <form method="post" action="{{ url_for('super_add_admin') }}">
+            <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:flex-end;">
+              <div class="form-group" style="margin:0;flex:1;min-width:150px;">
+                <input type="text" name="username" class="form-control" placeholder="用户名（新建或已有）" required>
+              </div>
+              <div class="form-group" style="margin:0;flex:1;min-width:150px;">
+                <input type="password" name="password" class="form-control" placeholder="密码（新建时必填）" minlength="6">
+              </div>
+              <button type="submit" class="btn btn-primary">创建/提升</button>
+            </div>
+          </form>
+          <p style="font-size:.8rem;color:var(--text-muted);margin-top:.5rem;">
+            * 若用户名已存在则自动提升为管理员；若不存在则新建管理员账号
+          </p>
+        </div>
+      </div>
+
+      <!-- 公告管理 -->
+      <div class="card">
+        <div class="card-header">📢 系统公告管理</div>
+
+        <!-- 发布公告 -->
+        <div style="background:#f8fafc;border-radius:8px;padding:1rem;border:1px solid var(--border);margin-bottom:1rem;">
+          <strong style="display:block;margin-bottom:.75rem;font-size:.9rem;">➕ 发布新公告</strong>
+          <form method="post" action="{{ url_for('super_announcement') }}">
+            <input type="hidden" name="action" value="add">
+            <div class="form-group">
+              <input type="text" name="title" class="form-control" placeholder="公告标题" required>
+            </div>
+            <div class="form-group" style="margin-bottom:.75rem;">
+              <textarea name="content" class="form-control" placeholder="公告内容..." required style="min-height:80px;"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">📢 发布公告</button>
+          </form>
+        </div>
+
+        <!-- 公告列表 -->
+        {% if announcements %}
+        <table>
+          <thead>
+            <tr><th>标题</th><th>内容</th><th>发布者</th><th>状态</th><th>时间</th><th>操作</th></tr>
+          </thead>
+          <tbody>
+            {% for ann in announcements %}
+            <tr>
+              <td><strong>{{ ann.title }}</strong></td>
+              <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.88rem;">{{ ann.content }}</td>
+              <td>{{ ann.username }}</td>
+              <td>
+                {% if ann.is_active %}<span class="tag tag-cat">✅ 显示中</span>
+                {% else %}<span class="tag tag-deleted">🔕 已隐藏</span>{% endif %}
+              </td>
+              <td style="font-size:.83rem;color:var(--text-muted);">{{ ann.created_at[:16] }}</td>
+              <td>
+                <div style="display:flex;gap:.3rem;">
+                  <form method="post" action="{{ url_for('super_announcement') }}">
+                    <input type="hidden" name="action" value="toggle">
+                    <input type="hidden" name="ann_id" value="{{ ann.id }}">
+                    <button class="btn btn-sm btn-warning">{{ '隐藏' if ann.is_active else '显示' }}</button>
+                  </form>
+                  <form method="post" action="{{ url_for('super_announcement') }}">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="ann_id" value="{{ ann.id }}">
+                    <button class="btn btn-sm btn-danger" onclick="return confirm('确定删除此公告？')">删除</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+        {% else %}
+        <p style="text-align:center;color:var(--text-muted);padding:1rem;">暂无公告</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

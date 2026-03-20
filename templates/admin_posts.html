@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}帖子管理{% endblock %}
+{% block content %}
+<div class="container">
+  <div style="display:grid;grid-template-columns:220px 1fr;gap:1.5rem;">
+    <div>
+      <div class="admin-nav">
+        <div class="admin-header">
+          <h3>🛡 管理后台</h3>
+          <p>{{ cur_user.username }}</p>
+        </div>
+        <a href="{{ url_for('admin_dashboard') }}">📊 仪表盘</a>
+        <a href="{{ url_for('admin_posts') }}" class="active">📋 帖子管理</a>
+        <a href="{{ url_for('admin_users') }}">👥 用户管理</a>
+        <a href="{{ url_for('index') }}">🏠 返回主站</a>
+      </div>
+    </div>
+
+    <div>
+      <h2 style="margin-bottom:1rem;font-size:1.3rem;">📋 帖子管理</h2>
+      <div class="card" style="padding:0;overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>标题</th>
+              <th>作者</th>
+              <th>版块</th>
+              <th>状态</th>
+              <th>时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for post in posts %}
+            <tr>
+              <td style="color:var(--text-muted);font-size:.83rem;">{{ post.id }}</td>
+              <td>
+                <a href="{{ url_for('post_detail', pid=post.id) }}" style="color:var(--primary);text-decoration:none;" target="_blank">
+                  {{ post.title[:25] }}{% if post.title|length>25 %}...{% endif %}
+                </a>
+              </td>
+              <td>{{ post.username }}</td>
+              <td><span class="tag tag-cat">{{ post.cat_name }}</span></td>
+              <td>
+                <div style="display:flex;gap:.3rem;flex-wrap:wrap;">
+                  {% if post.is_deleted %}<span class="tag tag-deleted">已删除</span>{% endif %}
+                  {% if post.is_pinned %}<span class="tag tag-pinned">置顶</span>{% endif %}
+                  {% if post.is_locked %}<span class="tag tag-locked">锁定</span>{% endif %}
+                  {% if not post.is_deleted and not post.is_pinned and not post.is_locked %}
+                    <span class="tag tag-cat">正常</span>
+                  {% endif %}
+                </div>
+              </td>
+              <td style="font-size:.83rem;color:var(--text-muted);white-space:nowrap;">{{ post.created_at[:16] }}</td>
+              <td>
+                <div style="display:flex;gap:.3rem;flex-wrap:wrap;">
+                  <!-- 删除/恢复 -->
+                  <form method="post" action="{{ url_for('admin_post_action') }}">
+                    <input type="hidden" name="post_id" value="{{ post.id }}">
+                    <input type="hidden" name="action" value="{{ 'restore' if post.is_deleted else 'delete' }}">
+                    <button class="btn btn-sm {% if post.is_deleted %}btn-success{% else %}btn-danger{% endif %}">
+                      {{ '恢复' if post.is_deleted else '删除' }}
+                    </button>
+                  </form>
+                  <!-- 置顶/取消 -->
+                  <form method="post" action="{{ url_for('admin_post_action') }}">
+                    <input type="hidden" name="post_id" value="{{ post.id }}">
+                    <input type="hidden" name="action" value="{{ 'unpin' if post.is_pinned else 'pin' }}">
+                    <button class="btn btn-sm btn-secondary">{{ '取消置顶' if post.is_pinned else '置顶' }}</button>
+                  </form>
+                  <!-- 锁定/解锁 -->
+                  <form method="post" action="{{ url_for('admin_post_action') }}">
+                    <input type="hidden" name="post_id" value="{{ post.id }}">
+                    <input type="hidden" name="action" value="{{ 'unlock' if post.is_locked else 'lock' }}">
+                    <button class="btn btn-sm btn-warning">{{ '解锁' if post.is_locked else '锁定' }}</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 分页 -->
+      {% if total_pages > 1 %}
+      <div class="pagination">
+        <a href="{{ url_for('admin_posts', page=page-1) }}" class="page-btn {% if page<=1 %}disabled{% endif %}">«</a>
+        {% for p in range(1, total_pages+1) %}
+          {% if p == page %}<span class="page-btn active">{{ p }}</span>
+          {% else %}<a href="{{ url_for('admin_posts', page=p) }}" class="page-btn">{{ p }}</a>{% endif %}
+        {% endfor %}
+        <a href="{{ url_for('admin_posts', page=page+1) }}" class="page-btn {% if page>=total_pages %}disabled{% endif %}">»</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

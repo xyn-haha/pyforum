@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }}{% endblock %}
+{% block content %}
+<div class="container">
+  <div class="layout">
+    <div>
+      <!-- 帖子正文 -->
+      <div class="card">
+        <div style="display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin-bottom:.75rem;">
+          {% if post.is_pinned %}<span class="tag tag-pinned">📌 置顶</span>{% endif %}
+          {% if post.is_locked %}<span class="tag tag-locked">🔒 已锁定</span>{% endif %}
+          <span class="tag tag-cat">{{ post.cat_name }}</span>
+        </div>
+        <h1 style="font-size:1.4rem;margin-bottom:1rem;">{{ post.title }}</h1>
+        <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:1px solid var(--border);">
+          <div class="post-avatar" style="width:44px;height:44px;font-size:1.1rem;">{{ post.username[0].upper() }}</div>
+          <div>
+            <strong style="font-size:.95rem;">{{ post.username }}</strong>
+            <div style="font-size:.82rem;color:var(--text-muted);">{{ post.created_at }} · {{ post.views }} 次浏览</div>
+          </div>
+          {% if cur_user and (cur_user.role in ('admin','superadmin') or cur_user.id == post.user_id) %}
+          <div style="margin-left:auto;display:flex;gap:.4rem;">
+            {% if cur_user.role in ('admin','superadmin') %}
+              <form method="post" action="{{ url_for('admin_post_action') }}" style="display:inline;">
+                <input type="hidden" name="post_id" value="{{ post.id }}">
+                <input type="hidden" name="action" value="{{ 'unlock' if post.is_locked else 'lock' }}">
+                <button class="btn btn-warning btn-sm">{{ '🔓 解锁' if post.is_locked else '🔒 锁定' }}</button>
+              </form>
+              <form method="post" action="{{ url_for('admin_post_action') }}" style="display:inline;">
+                <input type="hidden" name="post_id" value="{{ post.id }}">
+                <input type="hidden" name="action" value="{{ 'unpin' if post.is_pinned else 'pin' }}">
+                <button class="btn btn-secondary btn-sm">{{ '📌 取消置顶' if post.is_pinned else '📌 置顶' }}</button>
+              </form>
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+        <div class="post-content">{{ post.content }}</div>
+      </div>
+
+      <!-- 评论列表 -->
+      <div class="card" style="padding:0;">
+        <div class="card-header" style="padding:1rem 1.5rem;">💬 回复 ({{ comments|length }})</div>
+        {% if comments %}
+          {% for c in comments %}
+          <div class="comment-item">
+            <div class="comment-avatar">{{ c.username[0].upper() }}</div>
+            <div style="flex:1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:.9rem;">{{ c.username }}</strong>
+                <span style="font-size:.8rem;color:var(--text-muted);">{{ c.created_at }}</span>
+              </div>
+              <div style="margin-top:.4rem;white-space:pre-wrap;word-break:break-word;font-size:.95rem;line-height:1.6;">{{ c.content }}</div>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div style="text-align:center;padding:2rem;color:var(--text-muted);">暂无回复，来发表第一条回复吧！</div>
+        {% endif %}
+      </div>
+
+      <!-- 回复框 -->
+      {% if cur_user %}
+        {% if post.is_locked %}
+        <div class="card" style="text-align:center;color:var(--text-muted);">
+          🔒 该帖子已锁定，无法回复
+        </div>
+        {% else %}
+        <div class="card">
+          <div class="card-header">✏️ 发表回复</div>
+          <form method="post" action="{{ url_for('add_comment', pid=post.id) }}">
+            <div class="form-group">
+              <textarea name="content" class="form-control" placeholder="说点什么吧..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">💬 提交回复</button>
+          </form>
+        </div>
+        {% endif %}
+      {% else %}
+      <div class="card" style="text-align:center;padding:1.5rem;">
+        <p style="color:var(--text-muted);margin-bottom:1rem;">登录后才能回复</p>
+        <a href="{{ url_for('login') }}" class="btn btn-primary">立即登录</a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- 侧边栏 -->
+    <div class="sidebar">
+      <div class="card">
+        <a href="{{ url_for('index') }}" class="btn btn-secondary" style="width:100%;text-align:center;">← 返回列表</a>
+      </div>
+      <div class="card">
+        <div class="card-header">📊 帖子信息</div>
+        <p style="font-size:.87rem;line-height:1.8;">
+          📂 版块：{{ post.cat_name }}<br>
+          👤 作者：{{ post.username }}<br>
+          🕒 发布：{{ post.created_at }}<br>
+          👁 浏览：{{ post.views }}<br>
+          💬 回复：{{ comments|length }}
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

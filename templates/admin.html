@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}管理员后台{% endblock %}
+{% block content %}
+<div class="container">
+  <div style="display:grid;grid-template-columns:220px 1fr;gap:1.5rem;">
+    <!-- 管理侧边栏 -->
+    <div>
+      <div class="admin-nav">
+        <div class="admin-header">
+          <h3>🛡 管理后台</h3>
+          <p>{{ cur_user.username }}</p>
+        </div>
+        <a href="{{ url_for('admin_dashboard') }}" class="active">📊 仪表盘</a>
+        <a href="{{ url_for('admin_posts') }}">📋 帖子管理</a>
+        <a href="{{ url_for('admin_users') }}">👥 用户管理</a>
+        <a href="{{ url_for('index') }}">🏠 返回主站</a>
+      </div>
+    </div>
+
+    <!-- 主内容 -->
+    <div>
+      <h2 style="margin-bottom:1.5rem;font-size:1.3rem;">📊 数据概览</h2>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-num">{{ stats.posts }}</div>
+          <div class="stat-label">📋 有效帖子</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">{{ stats.comments }}</div>
+          <div class="stat-label">💬 有效回复</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">{{ stats.users }}</div>
+          <div class="stat-label">👥 普通用户</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" style="color:var(--danger);">{{ stats.banned }}</div>
+          <div class="stat-label">🚫 封禁用户</div>
+        </div>
+      </div>
+
+      <!-- 快捷操作 -->
+      <div class="card">
+        <div class="card-header">⚡ 快捷操作</div>
+        <div style="display:flex;gap:.75rem;flex-wrap:wrap;">
+          <a href="{{ url_for('admin_posts') }}" class="btn btn-primary">📋 管理帖子</a>
+          <a href="{{ url_for('admin_users') }}" class="btn btn-secondary">👥 管理用户</a>
+          <a href="{{ url_for('new_post') }}" class="btn btn-success">✏️ 发新帖</a>
+        </div>
+      </div>
+
+      <!-- 最近帖子 -->
+      <div class="card" style="padding:0;">
+        <div class="card-header" style="padding:1rem 1.5rem;">🆕 最近帖子（前10条）</div>
+        <table>
+          <thead>
+            <tr>
+              <th>标题</th>
+              <th>作者</th>
+              <th>状态</th>
+              <th>时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for post in recent_posts %}
+            <tr>
+              <td>
+                <a href="{{ url_for('post_detail', pid=post.id) }}" style="color:var(--primary);text-decoration:none;">
+                  {{ post.title[:30] }}{% if post.title|length > 30 %}...{% endif %}
+                </a>
+              </td>
+              <td>{{ post.username }}</td>
+              <td>
+                {% if post.is_deleted %}<span class="tag tag-deleted">已删除</span>
+                {% elif post.is_locked %}<span class="tag tag-locked">已锁定</span>
+                {% elif post.is_pinned %}<span class="tag tag-pinned">已置顶</span>
+                {% else %}<span class="tag tag-cat">正常</span>{% endif %}
+              </td>
+              <td style="font-size:.83rem;color:var(--text-muted);">{{ post.created_at[:16] }}</td>
+              <td>
+                <div style="display:flex;gap:.3rem;">
+                  <form method="post" action="{{ url_for('admin_post_action') }}">
+                    <input type="hidden" name="post_id" value="{{ post.id }}">
+                    <input type="hidden" name="action" value="{{ 'restore' if post.is_deleted else 'delete' }}">
+                    <button class="btn btn-sm {% if post.is_deleted %}btn-success{% else %}btn-danger{% endif %}">
+                      {{ '恢复' if post.is_deleted else '删除' }}
+                    </button>
+                  </form>
+                  <form method="post" action="{{ url_for('admin_post_action') }}">
+                    <input type="hidden" name="post_id" value="{{ post.id }}">
+                    <input type="hidden" name="action" value="{{ 'unlock' if post.is_locked else 'lock' }}">
+                    <button class="btn btn-sm btn-warning">{{ '解锁' if post.is_locked else '锁定' }}</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}发新帖{% endblock %}
+{% block content %}
+<div class="layout-full" style="max-width:720px;">
+  <div class="card">
+    <div class="card-header">✏️ 发新帖</div>
+    <form method="post">
+      <div class="form-group">
+        <label>帖子标题 *</label>
+        <input type="text" name="title" class="form-control" placeholder="请输入标题（5-100字）" required maxlength="100">
+      </div>
+      <div class="form-group">
+        <label>所属版块 *</label>
+        <select name="category_id" class="form-control" required>
+          <option value="">-- 请选择版块 --</option>
+          {% for cat in categories %}
+          <option value="{{ cat.id }}">{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>帖子内容 *</label>
+        <textarea name="content" class="form-control" placeholder="分享你的想法..." required style="min-height:200px;"></textarea>
+      </div>
+      <div style="display:flex;gap:.5rem;">
+        <button type="submit" class="btn btn-primary">🚀 发布帖子</button>
+        <a href="{{ url_for('index') }}" class="btn btn-secondary">取消</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
